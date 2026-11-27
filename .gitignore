@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.vercel/
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+*.sqlite
+*.xlsx
+*.xls
+*.csv
+*.pdf
+.DS_Store
+coverage/
