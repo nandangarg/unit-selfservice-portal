@@ -16,5 +16,8 @@ Next.js (Vercel) + Clerk (auth only) + Turso + Drizzle. See docs/ARCHITECTURE.md
 - Previews are disabled: single Turso DB (real data). Set `TURSO_*` for the Production environment ONLY on
   Vercel so preview builds fail closed. Never put `TURSO_*` in a local `.env`; local dev uses `local-dev.db`.
 
+## Backlog
+`docs/TODO.md` is the living feature list. Update it in the same commit whenever a feature starts, changes scope or finishes.
+
 ## Commands
 `npm run typecheck | lint | test | contract:check | db:generate`

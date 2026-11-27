@@ -30,11 +30,26 @@ Employee (own) · Lead (team) · Manager (reporting subtree) · DU head (all, ap
 source, external_ref, status, sync_batch_id, created_at); unique (source, external_ref) for imports;
 warn when daily total > 12h.
 
-## Phases
-1. Foundation: scaffold, Clerk, Turso, schema + contract, data-access layer, audit log
-2. Employee flows: tasks/hours, learning, AI achievements, pull-back
-3. Lead/manager views, Jira/ADO import
-4. Forms builder, approvals
+## Phases (status in docs/TODO.md)
+1. Foundation: scaffold, Clerk, Turso, schema + contract, data-access layer, audit log, reference sync, role admin. **Done.**
+2. **Reference-data validation by delivery managers** (current goal) + time entry in use.
+3. Later: learning & AI achievements entry, pull-back to local staging, Jira/ADO import, lead/manager views.
+4. Later: forms builder, approvals.
+
+## Reference-data validation (planned, current goal)
+Delivery managers review the data loaded from GP (employees, reporting lines, assignments) through the portal
+and confirm or flag it.
+- Reference tables are **overwritten by every sync**, so a correction must never edit them in place or the next
+  sync reverts it. Corrections and confirmations are stored as portal-owned/submission rows (own table, audit-logged)
+  and shown alongside the synced values.
+- Open questions are tracked in docs/TODO.md (who counts as a delivery manager, how corrections flow back to GP owners).
+
+## Operations
+- Re-sync reference data (manual): `GP_DB_PATH=<path to projects.db> npm run sync:reference -- --yes`
+  with `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` exported from the env file (use `--dry-run` first). Idempotent.
+- Apply schema changes to prod: `npm run db:migrate` with the same env. Check `TURSO_DATABASE_URL` is set first:
+  drizzle falls back to `local-dev.db` otherwise.
+- Previews are disabled; Turso env vars exist for Vercel Production only. Local dev uses `local-dev.db`.
 
 ## Auth & data-access implementation (Phase 1)
 - `src/proxy.ts` only runs `clerkMiddleware()` so `auth()` works; it does not protect routes.
