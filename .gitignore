@@ -18,3 +18,5 @@ local-dev.db*
 # graphify: keep the summary report, ignore generated graph artifacts
 graphify-out/*
 !graphify-out/GRAPH_REPORT.md
+
+*.tsbuildinfo
