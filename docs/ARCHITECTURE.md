@@ -1,13 +1,13 @@
 # Architecture & Decisions
 
 ## Layout
-Separate repo from the GP data-processing repo (which holds salaries/GM). The two meet only at
-(a) Turso and (b) `contract/portal_schema.json`.
+Separate repo from the GP data-processing repo (which holds salaries/GM). GP does not know about this
+app: **this repo owns every import/export**. Reads of the local GP SQLite DB are read-only, use an
+explicit column allowlist (never `SELECT *`, checked against SENSITIVE) and run from this repo:
+`GP_DB_PATH=... npm run sync:reference` (see `scripts/sync-reference.ts`).
 
 - Portal repo owns the Drizzle schema (`src/db/schema.ts`) and generates `contract/portal_schema.json`
   (tables, columns, types; each table tagged `reference` = local->cloud or `submission` = cloud->local).
-- GP repo vendors the contract; its exporter writes only contract columns and CI rejects columns
-  matching `ctc|salary|rate|gm|cost|fx`.
 - CI here fails if the contract is stale vs the schema.
 
 ## Data flow
@@ -46,3 +46,12 @@ warn when daily total > 12h.
 - Writes build an `auditInsert(...)` and commit it with the write in one `db.batch`.
 - Local dev: `npm run db:local` (migrate + synthetic org) then `DEV_AUTH_EMAIL=<email> npm run dev`.
   The bypass is active only when `NODE_ENV=development` and not on Vercel.
+
+## Reference sync mapping (scripts/sync-reference.ts)
+- employees: GP `employees` with a work email (lowercased, de-duplicated: active wins, then newest id);
+  portal `employee_id` = GP internal employee_id (text). Name = canonical alias.
+- reporting_lines: GP stores the manager as `Name (accion_id)`; resolved to an FK on `employees`.
+  Unresolvable/self managers become NULL. GP has no "lead", so `lead_id` is NULL until set otherwise.
+- projects = GP **streams** (GP logs time against streams); assignments = primary + secondary streams.
+- employees/projects missing from GP are marked inactive (never deleted); reporting_lines/assignments are replaced.
+- Employees without an email are skipped (they cannot sign in).

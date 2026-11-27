@@ -9,8 +9,9 @@ Next.js (Vercel) + Clerk (auth only) + Turso + Drizzle. See docs/ARCHITECTURE.md
   scopes by role AND reporting relationship. Deny by default. Middleware is routing only, not security.
 - Turso credentials are server-only. Never import `@/db` in client components.
 - audit_log is append-only. Log every write and approval.
-- Schema change => `npm run db:generate` and `npm run contract`, commit both. The GP data repo vendors
-  `contract/portal_schema.json`.
+- Schema change => `npm run db:generate` and `npm run contract`, commit both.
+- GP data repo is read-only input and knows nothing about the portal. All imports/exports live here
+  (`scripts/sync-reference.ts`): explicit column allowlist, never `SELECT *`, never compensation columns.
 - Next.js here is a newer version than training data: read `node_modules/next/dist/docs/` before writing Next code.
 - Previews are disabled: single Turso DB (real data). Set `TURSO_*` for the Production environment ONLY on
   Vercel so preview builds fail closed. Never put `TURSO_*` in a local `.env`; local dev uses `local-dev.db`.
