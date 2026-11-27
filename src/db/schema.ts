@@ -87,6 +87,7 @@ export const assignments = sqliteTable(
 // ---------- Portal-owned ----------
 
 export const ROLES = ["employee", "lead", "manager", "du_head", "admin"] as const;
+export type UserRole = (typeof ROLES)[number];
 
 export const userRoles = sqliteTable("user_roles", {
   employeeId: text("employee_id")

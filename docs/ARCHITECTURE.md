@@ -35,3 +35,14 @@ warn when daily total > 12h.
 2. Employee flows: tasks/hours, learning, AI achievements, pull-back
 3. Lead/manager views, Jira/ADO import
 4. Forms builder, approvals
+
+## Auth & data-access implementation (Phase 1)
+- `src/proxy.ts` only runs `clerkMiddleware()` so `auth()` works; it does not protect routes.
+- `src/lib/auth/session.ts` `requireSession()`: Clerk user -> *verified* primary email ->
+  `resolveSessionByEmail` (employees JOIN user_roles). No match, inactive employee or no role => `/no-access`.
+- `src/lib/data/scope.ts` `employeeScope(session, column)` is the single place that turns a role into an SQL
+  predicate (employee self · lead direct reports · manager transitive subtree · du_head all · admin/unknown none).
+  Reporting lines are effective-dated: latest `effective_from <= today` applies.
+- Writes build an `auditInsert(...)` and commit it with the write in one `db.batch`.
+- Local dev: `npm run db:local` (migrate + synthetic org) then `DEV_AUTH_EMAIL=<email> npm run dev`.
+  The bypass is active only when `NODE_ENV=development` and not on Vercel.

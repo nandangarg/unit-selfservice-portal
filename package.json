@@ -13,9 +13,11 @@
     "db:studio": "drizzle-kit studio",
     "contract": "tsx scripts/gen-contract.ts",
     "contract:check": "tsx scripts/gen-contract.ts --check",
+    "db:local": "tsx scripts/dev-db.ts",
     "test": "vitest run"
   },
   "dependencies": {
+    "@clerk/nextjs": "^7.10.10",
     "@libsql/client": "^0.18.0",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.6",
