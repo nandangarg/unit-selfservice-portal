@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { logTask } from "./actions";
 import { requireSession } from "@/lib/auth/session";
@@ -30,6 +31,9 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
     <>
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
         {session.name} · {session.role}
+        {session.role === "admin" && (
+          <> · <Link href="/admin/roles" className="underline">Manage roles</Link></>
+        )}
       </p>
       {typeof msg === "string" && (
         <p role="status" className="mt-4 rounded bg-zinc-100 p-2 text-sm dark:bg-zinc-800">

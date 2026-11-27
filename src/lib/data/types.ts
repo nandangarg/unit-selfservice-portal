@@ -1,5 +1,6 @@
-import type { ROLES } from "@/db/schema";
+import { ROLES } from "@/db/schema";
 
+export { ROLES };
 export type Role = (typeof ROLES)[number];
 
 /** Resolved server-side from the verified email. Never built from client input. */
