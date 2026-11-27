@@ -12,7 +12,8 @@ Next.js (Vercel) + Clerk (auth only) + Turso + Drizzle. See docs/ARCHITECTURE.md
 - Schema change => `npm run db:generate` and `npm run contract`, commit both. The GP data repo vendors
   `contract/portal_schema.json`.
 - Next.js here is a newer version than training data: read `node_modules/next/dist/docs/` before writing Next code.
-- Preview deployments must use a synthetic-data DB.
+- Previews are disabled: single Turso DB (real data). Set `TURSO_*` for the Production environment ONLY on
+  Vercel so preview builds fail closed. Never put `TURSO_*` in a local `.env`; local dev uses `local-dev.db`.
 
 ## Commands
 `npm run typecheck | lint | test | contract:check | db:generate`
