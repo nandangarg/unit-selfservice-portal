@@ -1,0 +1,581 @@
+{
+  "version": 1,
+  "tables": [
+    {
+      "name": "ai_achievements",
+      "direction": "submission",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "impact",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "achieved_on",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "sync_batch_id",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "created_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "assignments",
+      "direction": "reference",
+      "columns": [
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "project_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "start_date",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "end_date",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "audit_log",
+      "direction": "submission",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "actor_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "entity",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "entity_id",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "detail_json",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "ip",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "employees",
+      "direction": "reference",
+      "columns": [
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "canonical_name",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "designation",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "du",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "account",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "form_definitions",
+      "direction": "submission",
+      "columns": [
+        {
+          "name": "form_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "fields_json",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "requires_approval",
+          "type": "integer",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "is_open",
+          "type": "integer",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "created_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "form_submissions",
+      "direction": "submission",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "form_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "payload_json",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "approver_id",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "decided_at",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "sync_batch_id",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "created_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "learning_entries",
+      "direction": "submission",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "provider",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "completed_on",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "hours",
+          "type": "real",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "sync_batch_id",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "created_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "projects",
+      "direction": "reference",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "account",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "reporting_lines",
+      "direction": "reference",
+      "columns": [
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "manager_id",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "lead_id",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "effective_from",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "sync_batches",
+      "direction": "portal_only",
+      "columns": [
+        {
+          "name": "batch_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "direction",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "started_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "completed_at",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "row_count",
+          "type": "integer",
+          "notNull": false,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "task_entries",
+      "direction": "submission",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "project_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "work_date",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "hours",
+          "type": "real",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "external_ref",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "sync_batch_id",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "created_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "user_roles",
+      "direction": "portal_only",
+      "columns": [
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "granted_by",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "granted_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# Unit Self-Service Portal — Claude Instructions
+
+Next.js (Vercel) + Clerk (auth only) + Turso + Drizzle. See docs/ARCHITECTURE.md.
+
+## Hard rules
+- NEVER add compensation data (CTC, salary, rate, GM, cost, FX) to schema, seeds, fixtures or logs.
+  `npm test` and `npm run contract` enforce this; do not weaken the SENSITIVE pattern.
+- Only `src/lib/data/**` may import `@/db` (ESLint enforced). Every data function takes a session and
+  scopes by role AND reporting relationship. Deny by default. Middleware is routing only, not security.
+- Turso credentials are server-only. Never import `@/db` in client components.
+- audit_log is append-only. Log every write and approval.
+- Schema change => `npm run db:generate` and `npm run contract`, commit both. The GP data repo vendors
+  `contract/portal_schema.json`.
+- Next.js here is a newer version than training data: read `node_modules/next/dist/docs/` before writing Next code.
+- Preview deployments must use a synthetic-data DB.
+
+## Commands
+`npm run typecheck | lint | test | contract:check | db:generate`

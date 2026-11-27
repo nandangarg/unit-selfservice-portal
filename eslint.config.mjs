@@ -1,0 +1,36 @@
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  // Only the data-access layer may touch the DB client.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/data/**", "src/db/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/db", "@/db/*", "**/db", "**/db/index", "@libsql/client", "drizzle-orm/libsql"],
+              message: "Import data via src/lib/data/** (scoped by session), never the DB client directly.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+  ]),
+]);
+
+export default eslintConfig;

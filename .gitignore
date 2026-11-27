@@ -13,3 +13,4 @@ node_modules/
 *.pdf
 .DS_Store
 coverage/
+local-dev.db*
