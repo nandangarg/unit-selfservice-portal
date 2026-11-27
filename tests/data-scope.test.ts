@@ -54,8 +54,8 @@ describe("role scoping", () => {
     expect((await owners(S("E001", "du_head"))).length).toBe(8);
   });
 
-  it("admin does not browse employee data", async () => {
-    expect(await owners(S("E008", "admin"))).toEqual([]);
+  it("admin sees everyone", async () => {
+    expect((await owners(S("E008", "admin"))).length).toBe(8);
   });
 
   it("an unknown role is denied", async () => {
@@ -82,7 +82,8 @@ describe("createTaskEntry", () => {
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 
-  it("rejects admin, bad hours and bad dates", async () => {
+  it("rejects an unassigned project, bad hours and bad dates", async () => {
+    // admin may log time, but only on projects they are assigned to (E008 has none)
     await expect(tasks.createTaskEntry(S("E008", "admin"), input)).rejects.toMatchObject({ code: "forbidden" });
     for (const hours of [0, -1, 24.5, NaN]) {
       await expect(tasks.createTaskEntry(S("E004", "employee"), { ...input, hours })).rejects.toMatchObject({ code: "invalid" });

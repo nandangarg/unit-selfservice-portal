@@ -17,13 +17,13 @@ const CURRENT_LINES = sql`
 
 /**
  * SQL predicate restricting `column` (an employee_id column) to the employees
- * this session may see. Deny by default: unknown roles and admin match nothing
- * (admin manages roles/forms/audit but does not browse employee data).
+ * this session may see. Deny by default: unknown roles match nothing.
  *
  *   employee  self
  *   lead      self + current direct reports (lead_id)
  *   manager   lead scope + everyone below them via manager_id, transitively
  *   du_head   everyone
+ *   admin     everyone (owner decision 2026-11-28; was "no data browsing")
  */
 export function employeeScope(session: Session, column: SQLiteColumn): SQL {
   const me = session.employeeId;
@@ -48,6 +48,7 @@ export function employeeScope(session: Session, column: SQLiteColumn): SQL {
           )
           SELECT id FROM sub))`;
     case "du_head":
+    case "admin":
       return sql`1 = 1`;
     default:
       return sql`0 = 1`;

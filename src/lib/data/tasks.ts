@@ -9,12 +9,13 @@ import { DataError, type Session } from "./types";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAILY_WARN_HOURS = 12;
 
-/** Roles that log their own time. Admin manages the portal, not time. */
+/** Roles that log their own time. */
 const CAN_LOG: ReadonlySet<Session["role"]> = new Set([
   "employee",
   "lead",
   "manager",
   "du_head",
+  "admin",
 ]);
 
 export type TaskRow = {

@@ -23,7 +23,7 @@ Separate repo from the GP data-processing repo (which holds salaries/GM). The tw
 - Roles stored in `user_roles` table, admin-managed. Unknown email => "no access".
 
 ## Roles
-Employee (own) · Lead (team) · Manager (reporting subtree) · DU head (all, approvals) · Admin (roles, forms, audit; no data browsing).
+Employee (own) · Lead (team) · Manager (reporting subtree) · DU head (all, approvals) · Admin (roles, forms, audit, and full read access to all employee data; changed 2026-11-28).
 
 ## task_entries
 (id, employee_id, project_id, work_date, description, hours REAL NOT NULL CHECK(hours>0 AND hours<=24),
@@ -41,7 +41,7 @@ warn when daily total > 12h.
 - `src/lib/auth/session.ts` `requireSession()`: Clerk user -> *verified* primary email ->
   `resolveSessionByEmail` (employees JOIN user_roles). No match, inactive employee or no role => `/no-access`.
 - `src/lib/data/scope.ts` `employeeScope(session, column)` is the single place that turns a role into an SQL
-  predicate (employee self · lead direct reports · manager transitive subtree · du_head all · admin/unknown none).
+  predicate (employee self · lead direct reports · manager transitive subtree · du_head and admin all · unknown none).
   Reporting lines are effective-dated: latest `effective_from <= today` applies.
 - Writes build an `auditInsert(...)` and commit it with the write in one `db.batch`.
 - Local dev: `npm run db:local` (migrate + synthetic org) then `DEV_AUTH_EMAIL=<email> npm run dev`.
