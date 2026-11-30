@@ -2,7 +2,6 @@ import "server-only";
 import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assignments, employees, projects, taskEntries } from "@/db/schema";
-import { auditInsert } from "./audit";
 import { employeeScope } from "./scope";
 import { DataError, type Session } from "./types";
 
@@ -32,10 +31,11 @@ export type TaskRow = {
 /** Task entries visible to this session (own, team or subtree by role). */
 export async function listTaskEntries(
   session: Session,
-  opts: { from?: string; to?: string; limit?: number } = {},
+  opts: { from?: string; to?: string; limit?: number; employeeId?: string } = {},
 ): Promise<TaskRow[]> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
   const conds = [employeeScope(session, taskEntries.employeeId)];
+  if (opts.employeeId) conds.push(eq(taskEntries.employeeId, opts.employeeId));
   if (opts.from) conds.push(gte(taskEntries.workDate, opts.from));
   if (opts.to) conds.push(lte(taskEntries.workDate, opts.to));
 
@@ -123,6 +123,18 @@ export async function createTaskEntry(
     throw new DataError("You are not assigned to that project on that date.", "forbidden");
   }
 
+  const same = and(
+    eq(taskEntries.employeeId, session.employeeId),
+    eq(taskEntries.projectId, input.projectId),
+    eq(taskEntries.workDate, input.workDate),
+    eq(taskEntries.description, description),
+    eq(taskEntries.hours, input.hours),
+  );
+  const duplicate = () =>
+    new DataError("You already logged this exact entry (same project, date, hours and description).", "invalid");
+  const [dup] = await db.select({ id: taskEntries.id }).from(taskEntries).where(same).limit(1);
+  if (dup) throw duplicate();
+
   const [{ total }] = await db
     .select({ total: sql<number>`coalesce(sum(${taskEntries.hours}), 0)` })
     .from(taskEntries)
@@ -133,24 +145,20 @@ export async function createTaskEntry(
       ),
     );
 
+  // Conditional insert (and audit) so two identical concurrent requests cannot both succeed.
   const id = crypto.randomUUID();
   await db.batch([
-    db.insert(taskEntries).values({
-      id,
-      employeeId: session.employeeId,
-      projectId: input.projectId,
-      workDate: input.workDate,
-      description,
-      hours: input.hours,
-      source: "manual",
-      status: "submitted",
-    }),
-    auditInsert(session, "task.create", "task_entries", id, {
-      projectId: input.projectId,
-      workDate: input.workDate,
-      hours: input.hours,
-    }),
+    db.run(sql`INSERT INTO task_entries (id, employee_id, project_id, work_date, description, hours, source, status)
+      SELECT ${id}, ${session.employeeId}, ${input.projectId}, ${input.workDate}, ${description}, ${input.hours}, 'manual', 'submitted'
+      WHERE NOT EXISTS (SELECT 1 FROM task_entries WHERE employee_id = ${session.employeeId} AND project_id = ${input.projectId}
+        AND work_date = ${input.workDate} AND description = ${description} AND hours = ${input.hours})`),
+    db.run(sql`INSERT INTO audit_log (id, actor_id, action, entity, entity_id, detail_json)
+      SELECT ${crypto.randomUUID()}, ${session.employeeId}, 'task.create', 'task_entries', ${id},
+        ${JSON.stringify({ projectId: input.projectId, workDate: input.workDate, hours: input.hours })}
+      WHERE EXISTS (SELECT 1 FROM task_entries WHERE id = ${id})`),
   ]);
+  const [saved] = await db.select({ id: taskEntries.id }).from(taskEntries).where(eq(taskEntries.id, id)).limit(1);
+  if (!saved) throw duplicate();
 
   const dayTotal = total + input.hours;
   return dayTotal > DAILY_WARN_HOURS

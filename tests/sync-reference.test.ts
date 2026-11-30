@@ -17,6 +17,7 @@ function fakeGp() {
   gp.exec(`
     CREATE TABLE employees (employee_id INTEGER PRIMARY KEY, accion_id TEXT, employee_name TEXT,
       work_email TEXT, designation TEXT, account_id INT, stream_id INT, manager TEXT, is_active INT,
+      base_location TEXT, work_location TEXT, current_billing_type TEXT,
       ctc_inr_yearly REAL, ctc_usd_hourly REAL, current_bill_rate REAL);
     CREATE TABLE employee_aliases (id INTEGER PRIMARY KEY, employee_id INT, alias_name TEXT, is_canonical INT);
     CREATE TABLE accounts (account_id INTEGER PRIMARY KEY, account TEXT, display_name TEXT);
@@ -27,13 +28,13 @@ function fakeGp() {
     -- 1 boss; 2 reports to 1; 3 reports to 1 (dup email of 4, older & inactive); 4 dup email (kept, active);
     -- 5 no email; 6 reports to 5 (unresolvable manager); 7 reports to itself
     INSERT INTO employees VALUES
-     (1,'A100','Boss One','Boss@Example.test','Head',1,10,'',1,424242,737373,919191),
-     (2,'A200','Dev Two','dev2@example.test','Eng',1,10,'Boss One (A100)',1,424242,737373,919191),
-     (3,'A300','Old Three','three@example.test','Eng',1,NULL,'Boss One (A100)',0,424242,737373,919191),
-     (4,'A400','New Three','THREE@example.test','Eng',1,11,'Boss One (A100)',1,424242,737373,919191),
-     (5,'A500','No Email','','Eng',1,10,'',1,424242,737373,919191),
-     (6,'A600','Orphan Six','six@example.test','Eng',1,NULL,'No Email (A500)',1,424242,737373,919191),
-     (7,'A700','Self Seven','seven@example.test','Eng',1,10,'Self Seven (A700)',1,424242,737373,919191);
+     (1,'A100','Boss One','Boss@Example.test','Head',1,10,'',1,'Pune','Pune - SB road','T&M',424242,737373,919191),
+     (2,'A200','Dev Two','dev2@example.test','Eng',1,10,'Boss One (A100)',1,'Pune','Pune - SB road','T&M',424242,737373,919191),
+     (3,'A300','Old Three','three@example.test','Eng',1,NULL,'Boss One (A100)',0,'Pune','Pune - SB road','T&M',424242,737373,919191),
+     (4,'A400','New Three','THREE@example.test','Eng',1,11,'Boss One (A100)',1,'Pune','Pune - SB road','T&M',424242,737373,919191),
+     (5,'A500','No Email','','Eng',1,10,'',1,'Pune','Pune - SB road','T&M',424242,737373,919191),
+     (6,'A600','Orphan Six','six@example.test','Eng',1,NULL,'No Email (A500)',1,'Pune','Pune - SB road','T&M',424242,737373,919191),
+     (7,'A700','Self Seven','seven@example.test','Eng',1,10,'Self Seven (A700)',1,'Pune','Pune - SB road','T&M',424242,737373,919191);
     INSERT INTO employee_aliases VALUES (1,2,'Developer Two',1);
     INSERT INTO employee_secondary_accounts VALUES (1,2,11),(2,2,10);
   `);
@@ -69,6 +70,11 @@ describe("extractReference + applyReference", () => {
     expect(x.stats).toMatchObject({ dropped_duplicate_email: 1, skipped_no_email_active: 1 });
     expect(x.employees.find((e) => e.employeeId === "1")?.email).toBe("boss@example.test");
     expect(x.employees.find((e) => e.employeeId === "2")?.canonicalName).toBe("Developer Two");
+  });
+
+  it("carries both locations and the billing type", () => {
+    const e = x.employees.find((r) => r.employeeId === "2")!;
+    expect(e).toMatchObject({ baseLocation: "Pune", workLocation: "Pune - SB road", billingType: "T&M" });
   });
 
   it("resolves managers by accion id; unresolved and self become null", () => {

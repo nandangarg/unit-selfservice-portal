@@ -49,8 +49,9 @@ Org model: DD -> DM -> RM -> Employee. A DM can also be an RM.
 | RM | `manager` | own reporting subtree (time entries) |
 | Employee | `employee` | self |
 `delivery_scopes (employee_id, scope_type account|stream, scope_id)` is admin-managed (`/admin/scopes`; adding a scope
-grants `manager` if the person has no role). `reviewScope()` (review) is deliberately separate from `employeeScope()`
-(time entries): owning a scope does not expose time entries.
+grants `manager` if the person has no role). Decision 2026-11-30: a DM sees **all data** for people in their accounts and
+streams ("as per hierarchy"), so `employeeScope()` includes the DM scope (`dmScope()`), and `reviewScope()` (who may
+validate/propose corrections) is the same set. Billing type (Fixed / T&M) is shown to DM and above only.
 
 Tables (portal-only): `delivery_scopes`, `data_validations` (append-only confirm/flag history),
 `data_corrections` (field: manager | designation | account | assignment_add | assignment_remove; `hr_value` = HR value
@@ -65,9 +66,25 @@ Sync interaction (`reapplyApproved` in `src/lib/data/corrections-core.ts`, same 
 - HR now equals the correction -> status `resolved`, portal row released, HR governs again (audited).
 - HR changed to a different value since the proposal -> correction stays, new HR value recorded, `correction.hr_mismatch` audited once.
 
+## UI shell (2026-11-30)
+Routes live in the `(app)` group with a shared collapsible sidebar (`src/components/Sidebar.tsx`, GP-style):
+- Me: `/profile/[id]` (own profile; managers open anyone in their hierarchy), `/` Daily task log
+- People: `/team` (filterable table: search, account, project, reports-to, status, billing for DM+), `/review` (DMs)
+- Admin: `/admin/corrections`, `/admin/roles`, `/admin/scopes`
+A profile shows details (email, phone, base/work location, account, projects, reporting manager, delivery manager(s)
+= owners of the person's account/streams), the Unity/client monthly summary (identical logic to the GP person view:
+Unity/client hours, WFO days and average, leave days, absent days, From/To month) and recent portal task entries.
+A profile outside the viewer's hierarchy returns 404. Task log: an entry identical to one already logged by the same
+person (project, date, hours, description) is rejected; enforced in the data layer with a conditional insert (no unique
+index, because rows are never deleted and prod already holds one older duplicate).
+
 ## Operations
 - Re-sync reference data (manual): `GP_DB_PATH=<path to projects.db> npm run sync:reference -- --yes`
   with `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` exported from the env file (use `--dry-run` first). Idempotent.
+- Re-sync Unity/client timesheet days (monthly): `GP_DB_PATH=... npm run sync:timesheets -- --yes` (replaces `timesheet_days`
+  and `attendance_days`; reads only date, day type, Unity/client hours, WFO hours; skips people not in the portal).
+- Pull self-entered phones into GP: `GP_DB_PATH=... npm run pull:profile -- --yes`. Takes a consistent backup of the GP db
+  first (GP `backups/`), adds `employees.phone` if missing, copies pending phones, marks them synced.
 - Apply schema changes to prod: `npm run db:migrate` with the same env. Check `TURSO_DATABASE_URL` is set first:
   drizzle falls back to `local-dev.db` otherwise.
 - Previews are disabled; Turso env vars exist for Vercel Production only. Local dev uses `local-dev.db`.
@@ -91,3 +108,4 @@ Sync interaction (`reapplyApproved` in `src/lib/data/corrections-core.ts`, same 
 - projects = GP **streams** (GP logs time against streams); assignments = primary + secondary streams.
 - employees/projects missing from GP are marked inactive (never deleted); only `source='hr'` reporting_lines/assignments are replaced, then approved corrections are re-applied.
 - Employees without an email are skipped (they cannot sign in).
+- Also exported: base/work location and billing type (commercial model only, never a rate). Phone is NOT in GP: people enter it in the portal.

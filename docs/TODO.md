@@ -17,7 +17,16 @@ Built 2026-11-30 (not yet deployed until prod is migrated and `main` is pushed):
 - [ ] Show DMs the HR rows we could not load (43 active people without email, 8 unresolved managers)
 - [ ] Optional: export approved corrections for the HR data owners (not required: portal is a second source)
 
+## Decisions 2026-11-30 (UI round)
+Phone: add to GP and portal, people enter their own. Location: base + work. Profile route `/profile/:id`. Duplicate task =
+exactly the same data. Billing type: DM and above only. DM sees all data in their hierarchy. Timesheets: replicate the GP
+person summary. Syncs are run by Claude locally on request. UI follows GP (sidebar) with improvements allowed.
+
 ## Next (small, unblock use)
+- [ ] Run `sync:reference`, `sync:timesheets` and `pull:profile` on a schedule (all manual today).
+- [ ] The one older duplicate task entry already in prod is untouched; decide whether to mark it.
+- [ ] Daily Unity detail (task/description per day) is not exported by design; add only if wanted.
+- [ ] Profile: learning, Udemy and AI sections (GP has them) once the learning data is brought in.
 - [ ] Per-person history of validations/corrections on the review page; bulk "confirm all in this account".
 - [ ] Let DMs propose the lead (`lead_id`) and edit people missing from HR (HR rows without email are skipped).
 - [ ] Notify admins of new proposals (email/Slack); reminder to DMs with unreviewed people.
@@ -38,6 +47,10 @@ Built 2026-11-30 (not yet deployed until prod is migrated and `main` is pushed):
 - [ ] Source of truth for leads (new data or admin-set).
 
 ## Done
+- [x] 2026-11-30 Sidebar UI, `/team` table with filters, `/profile/[id]` (details, GP-style Unity/client monthly summary, task log)
+- [x] 2026-11-30 Phone (own profile) with pull-back into GP `employees.phone`; locations and billing type (DM+) synced
+- [x] 2026-11-30 `sync:timesheets`: Unity/client and WFO days into the portal (12.7k rows, 208 people)
+- [x] 2026-11-30 Exact-duplicate task entries blocked; DMs see all data in their hierarchy
 - [x] 2026-11-30 DM validation: scopes, review page, approvals, two-source sync overlay (tests: 43 passing)
 - [x] 2026-11 Scaffold: Next.js 16, Drizzle schema, contract generator, schema-safety tests
 - [x] 2026-11-27 Clerk auth mapped to employee by verified email; deny-by-default session

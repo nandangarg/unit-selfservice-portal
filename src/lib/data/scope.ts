@@ -24,8 +24,19 @@ export const CURRENT_LINES = sql`
  *   manager   lead scope + everyone below them via manager_id, transitively
  *   du_head   everyone
  *   admin     everyone (owner decision 2026-11-28; was "no data browsing")
+ *
+ * Delivery managers (owners of delivery_scopes rows) additionally see everyone in their accounts and
+ * streams (owner decision 2026-11-30: "DM can see all data as per hierarchy").
  */
 export function employeeScope(session: Session, column: SQLiteColumn): SQL {
+  const base = baseEmployeeScope(session, column);
+  if (session.role === "employee" || session.role === "lead" || session.role === "manager") {
+    return sql`(${base} OR ${dmScope(session.employeeId, column)})`;
+  }
+  return base;
+}
+
+function baseEmployeeScope(session: Session, column: SQLiteColumn): SQL {
   const me = session.employeeId;
   switch (session.role) {
     case "employee":
@@ -55,14 +66,24 @@ export function employeeScope(session: Session, column: SQLiteColumn): SQL {
   }
 }
 
+/** Employees in an account or stream owned by `me` via delivery_scopes (admin-managed). */
+export function dmScope(me: string, column: SQLiteColumn): SQL {
+  return sql`(${column} IN (
+      SELECT e.employee_id FROM employees e
+      JOIN delivery_scopes d ON d.scope_type = 'account' AND d.scope_id = e.account
+      WHERE d.employee_id = ${me})
+    OR ${column} IN (
+      SELECT a.employee_id FROM assignments a
+      JOIN delivery_scopes d ON d.scope_type = 'stream' AND d.scope_id = a.project_id
+      WHERE d.employee_id = ${me}))`;
+}
+
 /**
- * Who this session may REVIEW (validate/propose corrections for). Separate from employeeScope on
- * purpose: owning a delivery scope lets you review reference data, not read time entries.
+ * Who this session may REVIEW (validate/propose corrections for).
  *   admin, du_head  everyone
  *   anyone else     employees in an account or stream they own via delivery_scopes (admin-managed)
  */
 export function reviewScope(session: Session, column: SQLiteColumn): SQL {
-  const me = session.employeeId;
   switch (session.role) {
     case "admin":
     case "du_head":
@@ -70,14 +91,7 @@ export function reviewScope(session: Session, column: SQLiteColumn): SQL {
     case "employee":
     case "lead":
     case "manager":
-      return sql`(${column} IN (
-          SELECT e.employee_id FROM employees e
-          JOIN delivery_scopes d ON d.scope_type = 'account' AND d.scope_id = e.account
-          WHERE d.employee_id = ${me})
-        OR ${column} IN (
-          SELECT a.employee_id FROM assignments a
-          JOIN delivery_scopes d ON d.scope_type = 'stream' AND d.scope_id = a.project_id
-          WHERE d.employee_id = ${me}))`;
+      return dmScope(session.employeeId, column);
     default:
       return sql`0 = 1`;
   }

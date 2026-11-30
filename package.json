@@ -15,6 +15,8 @@
     "contract:check": "tsx scripts/gen-contract.ts --check",
     "db:local": "tsx scripts/dev-db.ts",
     "sync:reference": "tsx scripts/sync-reference.ts",
+    "sync:timesheets": "tsx scripts/sync-timesheets.ts",
+    "pull:profile": "tsx scripts/pull-profile.ts",
     "test": "vitest run"
   },
   "dependencies": {

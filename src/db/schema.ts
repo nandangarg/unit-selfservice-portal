@@ -33,6 +33,10 @@ export const employees = sqliteTable(
     designation: text("designation"),
     du: text("du"),
     account: text("account"),
+    baseLocation: text("base_location"),
+    workLocation: text("work_location"),
+    // Commercial model (e.g. Fixed / T&M), NOT a rate. Shown to delivery managers and above only.
+    billingType: text("billing_type"),
     status: text("status").notNull().default("active"), // active | inactive
   },
   (t) => [uniqueIndex("employees_email_uq").on(t.email)],
@@ -247,6 +251,50 @@ export const auditLog = sqliteTable(
   (t) => [index("audit_actor_idx").on(t.actorId), index("audit_at_idx").on(t.at)],
 );
 
+// ---------- Profile (portal -> local) ----------
+
+/** Self-entered profile data. Pulled back into the local HR/GP db by scripts/pull-profile.ts. */
+export const employeeProfiles = sqliteTable("employee_profiles", {
+  employeeId: text("employee_id")
+    .primaryKey()
+    .references(() => employees.employeeId),
+  phone: text("phone"),
+  updatedAt: text("updated_at").notNull().default(now),
+  updatedBy: text("updated_by").notNull(),
+  syncBatchId: text("sync_batch_id").references(() => syncBatches.batchId), // null = not yet pulled
+});
+
+// ---------- Unity / client timesheet days (local -> portal, replaced each sync) ----------
+
+/** One row per local timesheet day record; only the columns the monthly summary needs. */
+export const timesheetDays = sqliteTable(
+  "timesheet_days",
+  {
+    id: text("id").primaryKey(),
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.employeeId),
+    workDate: text("work_date").notNull(), // YYYY-MM-DD
+    dayType: text("day_type"),
+    unityHours: real("unity_hours"),
+    clientHours: real("client_hours"),
+  },
+  (t) => [index("timesheet_days_emp_date_idx").on(t.employeeId, t.workDate)],
+);
+
+export const attendanceDays = sqliteTable(
+  "attendance_days",
+  {
+    id: text("id").primaryKey(),
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.employeeId),
+    workDate: text("work_date").notNull(),
+    wfoHours: real("wfo_hours"),
+  },
+  (t) => [index("attendance_days_emp_date_idx").on(t.employeeId, t.workDate)],
+);
+
 // ---------- Data validation by delivery managers (portal-owned) ----------
 
 export const SCOPE_TYPES = ["account", "stream"] as const;
@@ -349,6 +397,9 @@ export const SYNC_DIRECTION: Record<string, SyncDirection> = {
   delivery_scopes: "portal_only",
   data_validations: "portal_only",
   data_corrections: "portal_only",
+  employee_profiles: "submission",
+  timesheet_days: "reference",
+  attendance_days: "reference",
 };
 
 export const ALL_TABLES = {
@@ -367,4 +418,7 @@ export const ALL_TABLES = {
   deliveryScopes,
   dataValidations,
   dataCorrections,
+  employeeProfiles,
+  timesheetDays,
+  attendanceDays,
 };

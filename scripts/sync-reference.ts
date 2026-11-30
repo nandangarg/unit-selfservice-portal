@@ -29,7 +29,7 @@ type Row = Record<string, string | number | null>;
 /** Allowlist: the ONLY columns read from GP. Adding one requires review against SENSITIVE. */
 export const GP_QUERIES = {
   employees:
-    "SELECT employee_id, accion_id, employee_name, work_email, designation, account_id, stream_id, manager, is_active FROM employees",
+    "SELECT employee_id, accion_id, employee_name, work_email, designation, account_id, stream_id, manager, is_active, base_location, work_location, current_billing_type FROM employees",
   canonicalNames:
     "SELECT employee_id, alias_name FROM employee_aliases WHERE is_canonical = 1",
   accounts: "SELECT account_id, account, display_name FROM accounts",
@@ -39,7 +39,12 @@ export const GP_QUERIES = {
 } as const;
 
 export function assertAllowlistClean() {
-  for (const [name, q] of Object.entries(GP_QUERIES)) {
+  assertQueriesClean(GP_QUERIES);
+}
+
+/** Shared by every GP reader in this repo: no SELECT *, no sensitive column names. */
+export function assertQueriesClean(queries: Record<string, string>) {
+  for (const [name, q] of Object.entries(queries)) {
     if (/select\s+\*/i.test(q)) throw new Error(`GP query ${name} uses SELECT *`);
     const cols = q.replace(/^select\s+/i, "").replace(/\s+from\s[\s\S]*$/i, "").split(",");
     for (const c of cols.map((x) => x.trim())) {
@@ -99,6 +104,9 @@ export function extractReference(gp: DatabaseSync): Extracted {
     designation: str(r.designation) || null,
     du: null,
     account: accountName.get(str(r.account_id)) || null,
+    baseLocation: str(r.base_location) || null,
+    workLocation: str(r.work_location) || null,
+    billingType: str(r.current_billing_type) || null,
     status: Number(r.is_active) === 1 ? "active" : "inactive",
   }));
 
@@ -180,6 +188,8 @@ export async function applyReference(
           canonicalName: sql`excluded.canonical_name`, email: sql`excluded.email`,
           designation: sql`excluded.designation`, du: sql`excluded.du`,
           account: sql`excluded.account`, status: sql`excluded.status`,
+          baseLocation: sql`excluded.base_location`, workLocation: sql`excluded.work_location`,
+          billingType: sql`excluded.billing_type`,
         },
       }),
     );

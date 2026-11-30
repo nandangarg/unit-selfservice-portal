@@ -104,6 +104,36 @@
       ]
     },
     {
+      "name": "attendance_days",
+      "direction": "reference",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "work_date",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "wfo_hours",
+          "type": "real",
+          "notNull": false,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
       "name": "audit_log",
       "direction": "submission",
       "columns": [
@@ -320,6 +350,42 @@
       ]
     },
     {
+      "name": "employee_profiles",
+      "direction": "submission",
+      "columns": [
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "updated_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "updated_by",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "sync_batch_id",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
       "name": "employees",
       "direction": "reference",
       "columns": [
@@ -355,6 +421,24 @@
         },
         {
           "name": "account",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "base_location",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "work_location",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "billing_type",
           "type": "text",
           "notNull": false,
           "primaryKey": false
@@ -717,6 +801,48 @@
           "name": "created_at",
           "type": "text",
           "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "timesheet_days",
+      "direction": "reference",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "work_date",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "day_type",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "unity_hours",
+          "type": "real",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "client_hours",
+          "type": "real",
+          "notNull": false,
           "primaryKey": false
         }
       ]

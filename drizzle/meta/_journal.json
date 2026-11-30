@@ -15,6 +15,13 @@
       "when": 1796023220534,
       "tag": "0001_big_diamondback",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796026777914,
+      "tag": "0002_slow_fantastic_four",
+      "breakpoints": true
     }
   ]
 }

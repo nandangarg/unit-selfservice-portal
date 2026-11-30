@@ -67,7 +67,7 @@ describe("review scope", () => {
     expect((await review.listReviewQueue(asha)).length).toBe(9);
   });
 
-  it("owning a scope does not expose time entries", async () => {
+  it("a scope exposes time entries only for its own people, not other accounts", async () => {
     const owners = (await tasks.listTaskEntries(ben)).map((r) => r.employeeId);
     expect(owners).not.toContain("E009");
   });
