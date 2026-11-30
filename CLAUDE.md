@@ -16,6 +16,11 @@ Next.js (Vercel) + Clerk (auth only) + Turso + Drizzle. See docs/ARCHITECTURE.md
 - Previews are disabled: single Turso DB (real data). Set `TURSO_*` for the Production environment ONLY on
   Vercel so preview builds fail closed. Never put `TURSO_*` in a local `.env`; local dev uses `local-dev.db`.
 
+## Gotchas
+- Drizzle: in raw `sql` select-list subqueries never interpolate a column (`${employees.employeeId}`): single-table selects drop the
+  table prefix, so `x.employee_id = employee_id` matches every row. Use `OUTER_EMPLOYEE_ID` from `src/lib/data/scope.ts`.
+  Tests must use rows with different values so a "matches everything" bug cannot pass.
+
 ## Backlog
 `docs/TODO.md` is the living feature list. Update it in the same commit whenever a feature starts, changes scope or finishes.
 

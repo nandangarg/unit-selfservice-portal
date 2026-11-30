@@ -7,6 +7,13 @@ import type { Session } from "./types";
  * The reporting line in force today for each employee (effective-dated rows,
  * latest effective_from <= today wins).
  */
+/**
+ * Explicit outer-row reference for correlated subqueries. Do NOT write `${employees.employeeId}` inside a raw
+ * SQL select-list subquery: in a single-table select Drizzle drops the table prefix there, so the inner
+ * `x.employee_id = employee_id` compares a column to itself and matches every row.
+ */
+export const OUTER_EMPLOYEE_ID = sql.raw('"employees"."employee_id"');
+
 export const CURRENT_LINES = sql`
   SELECT rl.employee_id, rl.manager_id, rl.lead_id
   FROM reporting_lines rl

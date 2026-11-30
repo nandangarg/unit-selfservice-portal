@@ -86,6 +86,13 @@ describe("validation", () => {
     expect((await review.listReviewQueue(ben, { status: "pending" })).map((r) => r.employeeId)).toEqual(["E007"]);
   });
 
+  it("queue rows carry each person's OWN details (regression: correlated subqueries matched every row)", async () => {
+    const by = Object.fromEntries((await review.listReviewQueue(ben)).map((r) => [r.employeeId, r]));
+    expect(by.E004).toMatchObject({ streams: "Atlas", managerName: "Ben Shah", lastComment: "Changed my mind", pending: 0 });
+    expect(by.E005).toMatchObject({ lastComment: "Wrong manager" });
+    expect(by.E007).toMatchObject({ streams: "Atlas", managerName: "Dev Menon", lastStatus: null, lastComment: null, lastAt: null });
+  });
+
   it("cannot validate someone outside the scope", async () => {
     await expect(review.validateEmployee(ben, "E009", "confirmed")).rejects.toMatchObject({ code: "forbidden" });
   });
@@ -106,6 +113,8 @@ describe("corrections", () => {
     expect((await q("select designation from employees where employee_id='E005'"))[0].designation).toBeNull();
     expect((await q("select count(*) c from reporting_lines where employee_id='E005' and source='portal'"))[0].c).toBe(0);
     expect((await review.listCorrections(ben)).length).toBe(3);
+    const by = Object.fromEntries((await review.listReviewQueue(ben)).map((r) => [r.employeeId, r.pending]));
+    expect(by).toMatchObject({ E005: 3, E004: 0, E007: 0 }); // pending counts are per person
   });
 
   it("only admin/du_head decide, never their own proposal", async () => {

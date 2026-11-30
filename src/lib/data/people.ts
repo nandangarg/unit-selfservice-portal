@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { employeeProfiles, employees } from "@/db/schema";
 import { auditInsert } from "./audit";
 import { canReview } from "./review";
-import { CURRENT_LINES, employeeScope } from "./scope";
+import { CURRENT_LINES, OUTER_EMPLOYEE_ID, employeeScope } from "./scope";
 import { DataError, type Session } from "./types";
 
 type Stmt = Parameters<typeof db.batch>[0][number];
@@ -46,7 +46,7 @@ export type TeamRow = {
   billingType: string | null; // always null unless the viewer is DM or above
 };
 
-const currentManagerId = sql`(select l.manager_id from (${CURRENT_LINES}) l where l.employee_id = ${employees.employeeId})`;
+const currentManagerId = sql`(select l.manager_id from (${CURRENT_LINES}) l where l.employee_id = ${OUTER_EMPLOYEE_ID})`;
 
 /** People visible to this session (their hierarchy), filtered. */
 export async function listTeam(session: Session, f: TeamFilters = {}): Promise<TeamRow[]> {
@@ -59,7 +59,7 @@ export async function listTeam(session: Session, f: TeamFilters = {}): Promise<T
   if (f.account) conds.push(eq(employees.account, f.account));
   if (f.manager) conds.push(sql`${currentManagerId} = ${f.manager}`);
   if (f.stream) {
-    conds.push(sql`exists (select 1 from assignments a where a.employee_id = ${employees.employeeId} and a.project_id = ${f.stream})`);
+    conds.push(sql`exists (select 1 from assignments a where a.employee_id = ${OUTER_EMPLOYEE_ID} and a.project_id = ${f.stream})`);
   }
   if (f.billing && billingOk) conds.push(eq(employees.billingType, f.billing));
 
@@ -74,7 +74,7 @@ export async function listTeam(session: Session, f: TeamFilters = {}): Promise<T
       workLocation: employees.workLocation,
       status: employees.status,
       managerName: sql<string | null>`(select m.canonical_name from employees m where m.employee_id = ${currentManagerId})`,
-      streams: sql<string | null>`(select group_concat(p.name, ', ') from assignments a join projects p on p.project_id = a.project_id where a.employee_id = ${employees.employeeId})`,
+      streams: sql<string | null>`(select group_concat(p.name, ', ') from assignments a join projects p on p.project_id = a.project_id where a.employee_id = ${OUTER_EMPLOYEE_ID})`,
       billingType: billingOk ? employees.billingType : sql<string | null>`NULL`,
     })
     .from(employees)

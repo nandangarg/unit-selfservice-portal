@@ -7,7 +7,7 @@ import {
 } from "@/db/schema";
 import { auditInsert } from "./audit";
 import { correctionStatements } from "./corrections-core";
-import { CURRENT_LINES, reviewScope } from "./scope";
+import { CURRENT_LINES, OUTER_EMPLOYEE_ID, reviewScope } from "./scope";
 import { DataError, type Session } from "./types";
 
 export type CorrectionField = (typeof CORRECTION_FIELDS)[number];
@@ -37,7 +37,7 @@ async function assertCanReview(session: Session, employeeId: string) {
   if (!row) throw new DataError("That person is not in your review scope.", "forbidden");
 }
 
-const lastStatus = sql`(select v.status from data_validations v where v.employee_id = ${employees.employeeId} order by v.validated_at desc, v.rowid desc limit 1)`;
+const lastStatus = sql`(select v.status from data_validations v where v.employee_id = ${OUTER_EMPLOYEE_ID} order by v.validated_at desc, v.rowid desc limit 1)`;
 
 export type QueueRow = {
   employeeId: string;
@@ -74,13 +74,13 @@ export async function listReviewQueue(
       designation: employees.designation,
       account: employees.account,
       managerName: sql<string | null>`(select m.canonical_name from employees m where m.employee_id =
-        (select l.manager_id from (${CURRENT_LINES}) l where l.employee_id = ${employees.employeeId}))`,
+        (select l.manager_id from (${CURRENT_LINES}) l where l.employee_id = ${OUTER_EMPLOYEE_ID}))`,
       streams: sql<string | null>`(select group_concat(p.name, ', ') from assignments a
-        join projects p on p.project_id = a.project_id where a.employee_id = ${employees.employeeId})`,
+        join projects p on p.project_id = a.project_id where a.employee_id = ${OUTER_EMPLOYEE_ID})`,
       lastStatus: sql<"confirmed" | "flagged" | null>`${lastStatus}`,
-      lastComment: sql<string | null>`(select v.comment from data_validations v where v.employee_id = ${employees.employeeId} order by v.validated_at desc, v.rowid desc limit 1)`,
-      lastAt: sql<string | null>`(select v.validated_at from data_validations v where v.employee_id = ${employees.employeeId} order by v.validated_at desc, v.rowid desc limit 1)`,
-      pending: sql<number>`(select count(*) from data_corrections c where c.employee_id = ${employees.employeeId} and c.status = 'pending')`,
+      lastComment: sql<string | null>`(select v.comment from data_validations v where v.employee_id = ${OUTER_EMPLOYEE_ID} order by v.validated_at desc, v.rowid desc limit 1)`,
+      lastAt: sql<string | null>`(select v.validated_at from data_validations v where v.employee_id = ${OUTER_EMPLOYEE_ID} order by v.validated_at desc, v.rowid desc limit 1)`,
+      pending: sql<number>`(select count(*) from data_corrections c where c.employee_id = ${OUTER_EMPLOYEE_ID} and c.status = 'pending')`,
     })
     .from(employees)
     .where(and(...conds))

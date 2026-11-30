@@ -63,6 +63,14 @@ describe("team table", () => {
     await q("update employees set status='active' where employee_id='E007'");
   });
 
+  it("shows each person's OWN projects and manager (regression: correlated subqueries matched every row)", async () => {
+    const by = Object.fromEntries((await people.listTeam(asha)).map((r) => [r.employeeId, r]));
+    expect(by.E004).toMatchObject({ streams: "Atlas", managerName: "Ben Shah" });
+    expect(by.E009).toMatchObject({ streams: "Beacon", managerName: "Asha Rao" });
+    expect(by.E008.streams).toBeNull(); // admin has no assignment
+    expect(by.E001.managerName).toBeNull();
+  });
+
   it("returns locations and hides billing type below DM", async () => {
     const forBen = (await people.listTeam(ben)).find((r) => r.employeeId === "E004")!;
     expect(forBen).toMatchObject({ baseLocation: "Pune", workLocation: "Pune - SB road", billingType: null });
