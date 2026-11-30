@@ -94,6 +94,12 @@
           "type": "text",
           "notNull": false,
           "primaryKey": false
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
         }
       ]
     },
@@ -145,6 +151,168 @@
         },
         {
           "name": "at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "data_corrections",
+      "direction": "portal_only",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "field",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "proposed_value",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "hr_value",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "comment",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "proposed_by",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "proposed_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "decided_by",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "decided_at",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "decision_note",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "data_validations",
+      "direction": "portal_only",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "comment",
+          "type": "text",
+          "notNull": false,
+          "primaryKey": false
+        },
+        {
+          "name": "validated_by",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "validated_at",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        }
+      ]
+    },
+    {
+      "name": "delivery_scopes",
+      "direction": "portal_only",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": true
+        },
+        {
+          "name": "employee_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "scope_type",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "scope_id",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "created_at",
           "type": "text",
           "notNull": true,
           "primaryKey": false
@@ -433,6 +601,12 @@
         },
         {
           "name": "effective_from",
+          "type": "text",
+          "notNull": true,
+          "primaryKey": false
+        },
+        {
+          "name": "source",
           "type": "text",
           "notNull": true,
           "primaryKey": false

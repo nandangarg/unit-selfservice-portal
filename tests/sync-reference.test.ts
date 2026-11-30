@@ -104,3 +104,53 @@ describe("extractReference + applyReference", () => {
     expect(await n("select count(*) from sync_batches where completed_at is not null")).toBe(3);
   });
 });
+
+describe("sync keeps approved corrections (HR and portal as two sources)", () => {
+  let d: ReturnType<typeof openDb>;
+  const gp = fakeGp();
+  const n = async (sql: string) => (await d.$client.execute(sql)).rows;
+  const approve = (id: string, emp: string, field: string, val: string, hr: string) =>
+    d.$client.execute({
+      sql: `insert into data_corrections (id, employee_id, field, proposed_value, hr_value, status, proposed_by, decided_by, decided_at)
+            values (?, ?, ?, ?, ?, 'approved', '1', '1', '2026-01-01T00:00:00.000Z')`,
+      args: [id, emp, field, val, hr],
+    });
+
+  beforeAll(async () => {
+    d = openDb(`file:${join(mkdtempSync(join(tmpdir(), "overlay-")), "o.db")}`);
+    await migrateDb(d);
+    await applyReference(d, extractReference(gp));
+    await approve("c-mgr", "2", "manager", "4", "1");
+    await approve("c-des", "4", "designation", "Lead", "Eng");
+  });
+
+  it("re-applies approved corrections after a sync replaces HR rows", async () => {
+    const r = await applyReference(d, extractReference(gp));
+    expect(r).toMatchObject({ reapplied: 2, resolved: 0, mismatched: 0 });
+    const lines = await n("select manager_id, source from reporting_lines where employee_id='2' order by effective_from");
+    expect(lines).toEqual([expect.objectContaining({ manager_id: "1", source: "hr" }), expect.objectContaining({ manager_id: "4", source: "portal" })]);
+    expect((await n("select designation from employees where employee_id='4'"))[0].designation).toBe("Lead");
+    expect((await d.$client.execute("PRAGMA foreign_key_check")).rows).toHaveLength(0);
+  });
+
+  it("audits a mismatch when HR changes to a different value, and keeps the correction", async () => {
+    gp.exec("update employees set designation='Sr Eng' where employee_id=4");
+    const r = await applyReference(d, extractReference(gp));
+    expect(r.mismatched).toBe(1);
+    expect((await n("select designation from employees where employee_id='4'"))[0].designation).toBe("Lead");
+    expect((await n("select hr_value, status from data_corrections where id='c-des'"))[0]).toMatchObject({ hr_value: "Sr Eng", status: "approved" });
+    expect((await n("select count(*) c from audit_log where action='correction.hr_mismatch'"))[0].c).toBe(1);
+    await applyReference(d, extractReference(gp)); // same HR value again: no repeat audit
+    expect((await n("select count(*) c from audit_log where action='correction.hr_mismatch'"))[0].c).toBe(1);
+  });
+
+  it("marks a correction resolved and releases the portal row when HR catches up", async () => {
+    gp.exec("update employees set manager='New Three (A400)' where employee_id=2; update employees set designation='Lead' where employee_id=4");
+    const r = await applyReference(d, extractReference(gp));
+    expect(r.resolved).toBe(2);
+    expect((await n("select status from data_corrections where id in ('c-mgr','c-des')")).map((x) => x.status)).toEqual(["resolved", "resolved"]);
+    const lines = await n("select manager_id, source from reporting_lines where employee_id='2'");
+    expect(lines).toEqual([expect.objectContaining({ manager_id: "4", source: "hr" })]);
+    expect((await n("select count(*) c from audit_log where action='correction.resolved'"))[0].c).toBe(2);
+  });
+});

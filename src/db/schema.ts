@@ -47,6 +47,8 @@ export const reportingLines = sqliteTable(
     managerId: text("manager_id").references(() => employees.employeeId),
     leadId: text("lead_id").references(() => employees.employeeId),
     effectiveFrom: text("effective_from").notNull(), // YYYY-MM-DD
+    // hr = synced from the local HR/GP data (replaced every sync); portal = approved correction (kept)
+    source: text("source", { enum: ["hr", "portal"] }).notNull().default("hr"),
   },
   (t) => [
     uniqueIndex("reporting_lines_emp_from_uq").on(t.employeeId, t.effectiveFrom),
@@ -74,6 +76,7 @@ export const assignments = sqliteTable(
     role: text("role"),
     startDate: text("start_date"),
     endDate: text("end_date"),
+    source: text("source", { enum: ["hr", "portal"] }).notNull().default("hr"),
   },
   (t) => [
     uniqueIndex("assignments_emp_proj_start_uq").on(
@@ -244,6 +247,89 @@ export const auditLog = sqliteTable(
   (t) => [index("audit_actor_idx").on(t.actorId), index("audit_at_idx").on(t.at)],
 );
 
+// ---------- Data validation by delivery managers (portal-owned) ----------
+
+export const SCOPE_TYPES = ["account", "stream"] as const;
+
+/** What a delivery manager (DM) is responsible for. Admin-managed; sync never touches it. */
+export const deliveryScopes = sqliteTable(
+  "delivery_scopes",
+  {
+    id: text("id").primaryKey(),
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.employeeId),
+    scopeType: text("scope_type", { enum: SCOPE_TYPES }).notNull(),
+    scopeId: text("scope_id").notNull(), // account name, or project_id for a stream
+    createdBy: text("created_by").notNull(),
+    createdAt: text("created_at").notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex("delivery_scopes_uq").on(t.employeeId, t.scopeType, t.scopeId),
+    index("delivery_scopes_scope_idx").on(t.scopeType, t.scopeId),
+  ],
+);
+
+export const VALIDATION_STATUS = ["confirmed", "flagged"] as const;
+
+/** Append-only history of DM review decisions; the latest row per employee is current. */
+export const dataValidations = sqliteTable(
+  "data_validations",
+  {
+    id: text("id").primaryKey(),
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.employeeId),
+    status: text("status", { enum: VALIDATION_STATUS }).notNull(),
+    comment: text("comment"),
+    validatedBy: text("validated_by")
+      .notNull()
+      .references(() => employees.employeeId),
+    validatedAt: text("validated_at").notNull().default(now),
+  },
+  (t) => [index("data_validations_emp_idx").on(t.employeeId)],
+);
+
+export const CORRECTION_FIELDS = [
+  "manager", // proposed_value = new manager's employee_id
+  "designation",
+  "account",
+  "assignment_add", // proposed_value = project_id
+  "assignment_remove", // proposed_value = project_id
+] as const;
+export const CORRECTION_STATUS = ["pending", "approved", "rejected", "resolved"] as const;
+
+/**
+ * A second source next to the HR sync. hr_value is the HR value when proposed, so a later
+ * mismatch (HR changed, or HR caught up) is detected and audited. Approved corrections are
+ * re-applied after every sync; 'resolved' means HR now matches and HR governs again.
+ */
+export const dataCorrections = sqliteTable(
+  "data_corrections",
+  {
+    id: text("id").primaryKey(),
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.employeeId),
+    field: text("field", { enum: CORRECTION_FIELDS }).notNull(),
+    proposedValue: text("proposed_value").notNull(),
+    hrValue: text("hr_value"),
+    status: text("status", { enum: CORRECTION_STATUS }).notNull().default("pending"),
+    comment: text("comment"),
+    proposedBy: text("proposed_by")
+      .notNull()
+      .references(() => employees.employeeId),
+    proposedAt: text("proposed_at").notNull().default(now),
+    decidedBy: text("decided_by").references(() => employees.employeeId),
+    decidedAt: text("decided_at"),
+    decisionNote: text("decision_note"),
+  },
+  (t) => [
+    index("data_corrections_status_idx").on(t.status),
+    index("data_corrections_emp_idx").on(t.employeeId),
+  ],
+);
+
 export type SyncDirection = "reference" | "submission" | "portal_only";
 
 /** Every table MUST be listed here; gen-contract.ts fails otherwise. */
@@ -260,6 +346,9 @@ export const SYNC_DIRECTION: Record<string, SyncDirection> = {
   form_definitions: "submission",
   form_submissions: "submission",
   audit_log: "submission",
+  delivery_scopes: "portal_only",
+  data_validations: "portal_only",
+  data_corrections: "portal_only",
 };
 
 export const ALL_TABLES = {
@@ -275,4 +364,7 @@ export const ALL_TABLES = {
   formDefinitions,
   formSubmissions,
   auditLog,
+  deliveryScopes,
+  dataValidations,
+  dataCorrections,
 };

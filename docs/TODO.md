@@ -4,26 +4,23 @@ Living list. Update it in the same commit as the work (move items between sectio
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 
 ## Current goal: delivery managers validate the loaded data
-The production DB holds the reference data synced from GP. Delivery managers use the portal to confirm or flag it.
+HR data is one source, DM corrections another; mismatches are kept for approval and audit (see ARCHITECTURE.md).
+Built 2026-11-30 (not yet deployed until prod is migrated and `main` is pushed):
 
-- [ ] **Decide who a "delivery manager" is.** GP's `delivery_manager_id` is empty and `dm_dd` (a name) is not exported.
-      Options: reuse the `manager` role, add a `delivery_manager` role, or export a DM link. (Needs your call.)
-- [ ] Grant portal roles to the delivery managers (admin UI exists at `/admin/roles`; no bulk grant yet).
-- [ ] Define scope: a DM sees the people they manage (reporting subtree) or by account/stream. Confirm which.
-- [ ] Storage for validation: new table(s) for per-employee `confirmed` / `flagged` + comment and proposed
-      corrections (manager, assignment, designation). Must NOT edit reference tables in place (sync overwrites them).
-      Needs schema change: `npm run db:generate`, `npm run contract`, migrate prod.
-- [ ] Review page for DMs: list their people with synced values, confirm / flag / propose a fix, audit-logged.
-- [ ] Progress view for admin: validated vs flagged vs pending, per DM.
-- [ ] Decide how accepted corrections reach the GP owners (export file from this repo; GP stays untouched).
-- [ ] Surface known data gaps for review (counts from the 2026-11-28 sync):
-  - 43 active employees skipped: no work email in GP
-  - 43 active employees with no stream assignment
-  - 8 managers could not be resolved (left blank)
-  - `lead_id` is empty everywhere (GP has no lead concept)
-  - 13 duplicate emails de-duplicated (active, newest id wins)
+- [x] DM model: `delivery_scopes` (account/stream) + `manager` role; DD = `du_head`; RM = `manager` subtree
+- [x] Storage: `delivery_scopes`, `data_validations`, `data_corrections`; `source` on reporting_lines/assignments (migration 0001)
+- [x] `/review` for DMs (confirm / flag / propose), `/admin/corrections` (approve/reject + progress by account), `/admin/scopes`
+- [x] Sync keeps approved corrections; resolves them when HR catches up; audits HR mismatches
+- [ ] **Deploy:** migrate prod with 0001 (`npm run db:migrate`), then push `main`
+- [ ] **You:** enter DM scopes at `/admin/scopes` (6 DMs in GP, accounts per DM <= 3)
+- [ ] Pilot with 1-2 DMs and collect feedback
+- [ ] Show DMs the HR rows we could not load (43 active people without email, 8 unresolved managers)
+- [ ] Optional: export approved corrections for the HR data owners (not required: portal is a second source)
 
 ## Next (small, unblock use)
+- [ ] Per-person history of validations/corrections on the review page; bulk "confirm all in this account".
+- [ ] Let DMs propose the lead (`lead_id`) and edit people missing from HR (HR rows without email are skipped).
+- [ ] Notify admins of new proposals (email/Slack); reminder to DMs with unreviewed people.
 - [ ] Bulk-grant default `employee` role to all active employees (or decide to keep it invite-by-role).
 - [ ] Time entry polish: edit/delete own entries before sync, show daily total, project search for long lists.
 - [ ] Production Clerk instance (`clerk deploy`), invite-only + company-domain restriction, production keys in Vercel Production.
@@ -41,6 +38,7 @@ The production DB holds the reference data synced from GP. Delivery managers use
 - [ ] Source of truth for leads (new data or admin-set).
 
 ## Done
+- [x] 2026-11-30 DM validation: scopes, review page, approvals, two-source sync overlay (tests: 43 passing)
 - [x] 2026-11 Scaffold: Next.js 16, Drizzle schema, contract generator, schema-safety tests
 - [x] 2026-11-27 Clerk auth mapped to employee by verified email; deny-by-default session
 - [x] 2026-11-27 Role-scoped data layer (`employeeScope`), audit rows committed with writes

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { logTask } from "./actions";
 import { requireSession } from "@/lib/auth/session";
+import { canReview } from "@/lib/data/review";
 import { listMyProjects, listTaskEntries } from "@/lib/data/tasks";
 
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -20,9 +21,10 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
   await connection(); // always per-request: authenticated, role-scoped data
   const session = await requireSession();
   const { msg } = await searchParams;
-  const [projects, rows] = await Promise.all([
+  const [projects, rows, reviewer] = await Promise.all([
     listMyProjects(session),
     listTaskEntries(session),
+    canReview(session),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const showOwner = session.role !== "employee";
@@ -31,8 +33,15 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
     <>
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
         {session.name} · {session.role}
+        {reviewer && <> · <Link href="/review" className="underline">Review data</Link></>}
         {session.role === "admin" && (
-          <> · <Link href="/admin/roles" className="underline">Manage roles</Link></>
+          <>
+            {" · "}<Link href="/admin/roles" className="underline">Manage roles</Link>
+            {" · "}<Link href="/admin/scopes" className="underline">Delivery scopes</Link>
+          </>
+        )}
+        {(session.role === "admin" || session.role === "du_head") && (
+          <> · <Link href="/admin/corrections" className="underline">Corrections</Link></>
         )}
       </p>
       {typeof msg === "string" && (

@@ -11,12 +11,15 @@
  *  - Only counts are logged; never names, emails or values.
  *
  * Idempotent. employees/projects are upserted and rows that disappear from GP are marked
- * 'inactive' (never deleted: user_roles and submissions reference them). reporting_lines and
- * assignments have no dependants and are replaced. Portal-owned tables are never touched.
+ * 'inactive' (never deleted: user_roles and submissions reference them). Only source='hr' rows of
+ * reporting_lines/assignments are replaced. Approved portal corrections are then re-applied (or marked
+ * 'resolved' when HR now agrees, or audited as a mismatch) in the SAME transaction, so a sync never
+ * silently undoes a delivery manager's approved change. Other portal-owned tables are never touched.
  */
 import { DatabaseSync } from "node:sqlite";
 import { eq, notInArray, sql } from "drizzle-orm";
-import { assignments, employees, projects, reportingLines, syncBatches } from "../src/db/schema";
+import { assignments, dataCorrections, employees, projects, reportingLines, syncBatches } from "../src/db/schema";
+import { reapplyApproved, type CoreDb } from "../src/lib/data/corrections-core";
 import { SENSITIVE } from "./gen-contract";
 import { migrateDb, openDb } from "./dev-db";
 
@@ -158,7 +161,10 @@ const chunk = <T>(a: T[], n: number) =>
   Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
 /** One atomic batch (libsql runs db.batch in a transaction). Returns the batch id. */
-export async function applyReference(db: Db, x: Extracted): Promise<string> {
+export async function applyReference(
+  db: Db,
+  x: Extracted,
+): Promise<{ batchId: string; reapplied: number; resolved: number; mismatched: number }> {
   const batchId = crypto.randomUUID();
   const empIds = x.employees.map((e) => e.employeeId);
   const projIds = x.projects.map((p) => p.projectId);
@@ -192,9 +198,15 @@ export async function applyReference(db: Db, x: Extracted): Promise<string> {
   if (projIds.length) {
     stmts.push(db.update(projects).set({ status: "inactive" }).where(notInArray(projects.projectId, projIds)));
   }
-  stmts.push(db.delete(reportingLines), db.delete(assignments));
+  stmts.push(
+    db.delete(reportingLines).where(eq(reportingLines.source, "hr")),
+    db.delete(assignments).where(eq(assignments.source, "hr")),
+  );
   for (const rows of chunk(x.reportingLines, 100)) stmts.push(db.insert(reportingLines).values(rows));
   for (const rows of chunk(x.assignments, 100)) stmts.push(db.insert(assignments).values(rows));
+  const approved = await db.select().from(dataCorrections).where(eq(dataCorrections.status, "approved"));
+  const { stmts: overlay, stats } = reapplyApproved(db as CoreDb, approved, x);
+  stmts.push(...(overlay as Stmt[]));
   stmts.push(
     db.update(syncBatches)
       .set({ completedAt: sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`, rowCount: total })
@@ -202,7 +214,7 @@ export async function applyReference(db: Db, x: Extracted): Promise<string> {
   );
 
   await db.batch(stmts as [Stmt, ...Stmt[]]);
-  return batchId;
+  return { batchId, ...stats };
 }
 
 async function main() {
@@ -223,8 +235,9 @@ async function main() {
 
   const db = openDb(url, process.env.TURSO_AUTH_TOKEN);
   if (!remote) await migrateDb(db);
-  const id = await applyReference(db, x);
-  console.log(`Synced to ${remote ? "remote DB" : url} (batch ${id}).`);
+  const r = await applyReference(db, x);
+  console.log(`Synced to ${remote ? "remote DB" : url} (batch ${r.batchId}).`);
+  console.log(`Corrections: ${r.reapplied} re-applied, ${r.resolved} resolved (HR now matches), ${r.mismatched} HR-mismatch audited.`);
 }
 
 if (process.argv[1]?.endsWith("sync-reference.ts")) {

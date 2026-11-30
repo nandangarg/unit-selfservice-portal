@@ -36,13 +36,34 @@ warn when daily total > 12h.
 3. Later: learning & AI achievements entry, pull-back to local staging, Jira/ADO import, lead/manager views.
 4. Later: forms builder, approvals.
 
-## Reference-data validation (planned, current goal)
-Delivery managers review the data loaded from GP (employees, reporting lines, assignments) through the portal
-and confirm or flag it.
-- Reference tables are **overwritten by every sync**, so a correction must never edit them in place or the next
-  sync reverts it. Corrections and confirmations are stored as portal-owned/submission rows (own table, audit-logged)
-  and shown alongside the synced values.
-- Open questions are tracked in docs/TODO.md (who counts as a delivery manager, how corrections flow back to GP owners).
+## Reference-data validation (implemented 2026-11-30)
+Two sources of truth sit side by side: **HR data** (synced from the local GP db, rows `source='hr'`) and
+**portal corrections** proposed by delivery managers (DMs) and approved by an admin (rows `source='portal'`).
+We do not depend on HR data forever; a correction stays in force until HR itself agrees.
+
+Org model: DD -> DM -> RM -> Employee. A DM can also be an RM.
+| Org level | Portal role | Sees / may do |
+|---|---|---|
+| DD | `du_head` | everything; approves corrections |
+| DM | `manager` + `delivery_scopes` rows | **review** everyone in the accounts/streams they own |
+| RM | `manager` | own reporting subtree (time entries) |
+| Employee | `employee` | self |
+`delivery_scopes (employee_id, scope_type account|stream, scope_id)` is admin-managed (`/admin/scopes`; adding a scope
+grants `manager` if the person has no role). `reviewScope()` (review) is deliberately separate from `employeeScope()`
+(time entries): owning a scope does not expose time entries.
+
+Tables (portal-only): `delivery_scopes`, `data_validations` (append-only confirm/flag history),
+`data_corrections` (field: manager | designation | account | assignment_add | assignment_remove; `hr_value` = HR value
+at proposal; status pending | approved | rejected | resolved).
+
+Flow: DM confirms/flags at once (`/review`) or proposes a change -> admin/du_head approves at `/admin/corrections`
+(never their own proposal) -> approval applies the change to the main tables (manager = a `reporting_lines` row with
+`source='portal'` and a later `effective_from`, so scoping needs no special case).
+
+Sync interaction (`reapplyApproved` in `src/lib/data/corrections-core.ts`, same transaction as the sync):
+- Sync replaces only `source='hr'` rows, then re-applies every approved correction.
+- HR now equals the correction -> status `resolved`, portal row released, HR governs again (audited).
+- HR changed to a different value since the proposal -> correction stays, new HR value recorded, `correction.hr_mismatch` audited once.
 
 ## Operations
 - Re-sync reference data (manual): `GP_DB_PATH=<path to projects.db> npm run sync:reference -- --yes`
@@ -68,5 +89,5 @@ and confirm or flag it.
 - reporting_lines: GP stores the manager as `Name (accion_id)`; resolved to an FK on `employees`.
   Unresolvable/self managers become NULL. GP has no "lead", so `lead_id` is NULL until set otherwise.
 - projects = GP **streams** (GP logs time against streams); assignments = primary + secondary streams.
-- employees/projects missing from GP are marked inactive (never deleted); reporting_lines/assignments are replaced.
+- employees/projects missing from GP are marked inactive (never deleted); only `source='hr'` reporting_lines/assignments are replaced, then approved corrections are re-applied.
 - Employees without an email are skipped (they cannot sign in).

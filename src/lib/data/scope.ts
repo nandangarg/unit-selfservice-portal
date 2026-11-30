@@ -7,7 +7,7 @@ import type { Session } from "./types";
  * The reporting line in force today for each employee (effective-dated rows,
  * latest effective_from <= today wins).
  */
-const CURRENT_LINES = sql`
+export const CURRENT_LINES = sql`
   SELECT rl.employee_id, rl.manager_id, rl.lead_id
   FROM reporting_lines rl
   WHERE rl.effective_from = (
@@ -50,6 +50,34 @@ export function employeeScope(session: Session, column: SQLiteColumn): SQL {
     case "du_head":
     case "admin":
       return sql`1 = 1`;
+    default:
+      return sql`0 = 1`;
+  }
+}
+
+/**
+ * Who this session may REVIEW (validate/propose corrections for). Separate from employeeScope on
+ * purpose: owning a delivery scope lets you review reference data, not read time entries.
+ *   admin, du_head  everyone
+ *   anyone else     employees in an account or stream they own via delivery_scopes (admin-managed)
+ */
+export function reviewScope(session: Session, column: SQLiteColumn): SQL {
+  const me = session.employeeId;
+  switch (session.role) {
+    case "admin":
+    case "du_head":
+      return sql`1 = 1`;
+    case "employee":
+    case "lead":
+    case "manager":
+      return sql`(${column} IN (
+          SELECT e.employee_id FROM employees e
+          JOIN delivery_scopes d ON d.scope_type = 'account' AND d.scope_id = e.account
+          WHERE d.employee_id = ${me})
+        OR ${column} IN (
+          SELECT a.employee_id FROM assignments a
+          JOIN delivery_scopes d ON d.scope_type = 'stream' AND d.scope_id = a.project_id
+          WHERE d.employee_id = ${me}))`;
     default:
       return sql`0 = 1`;
   }
